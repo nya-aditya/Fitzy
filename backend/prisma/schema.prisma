@@ -51,6 +51,14 @@ enum MealType {
   SNACK
 }
 
+enum ExerciseCategory {
+  STRENGTH
+  BODYWEIGHT
+  CARDIO
+  MOBILITY
+  CORE
+}
+
 model User {
   id        String   @id @default(uuid()) @db.Uuid
   email     String   @unique
@@ -159,4 +167,19 @@ model FoodLog {
   @@index([userId, loggedDate, mealType])
   @@index([foodId])
   @@map("food_logs")
+}
+
+model Exercise {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @unique
+  category    ExerciseCategory
+  muscleGroup String           @map("muscle_group")
+  equipment   String?
+  description String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@index([muscleGroup])
+  @@map("exercises")
 }
