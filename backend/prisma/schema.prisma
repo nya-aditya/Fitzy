@@ -59,6 +59,13 @@ enum ExerciseCategory {
   CORE
 }
 
+enum WorkoutStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id        String   @id @default(uuid()) @db.Uuid
   email     String   @unique
@@ -69,6 +76,7 @@ model User {
   profile  Profile?
   goals    Goal[]
   foodLogs FoodLog[]
+  workouts Workout[]
 
   @@map("users")
 }
@@ -182,4 +190,24 @@ model Exercise {
   @@index([category])
   @@index([muscleGroup])
   @@map("exercises")
+}
+
+model Workout {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @map("user_id") @db.Uuid
+  name            String
+  workoutType     String?       @map("workout_type")
+  startedAt       DateTime      @default(now()) @map("started_at")
+  completedAt     DateTime?     @map("completed_at")
+  durationMinutes Int?          @map("duration_minutes")
+  status          WorkoutStatus @default(IN_PROGRESS)
+  notes           String?
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@index([userId, status])
+  @@map("workouts")
 }
