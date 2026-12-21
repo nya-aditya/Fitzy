@@ -24,8 +24,9 @@ PostgreSQL
 | --- | --- |
 | `src/config/env.ts` | Loads and validates `.env` once at startup using Zod. |
 | `src/config/prisma.ts` | Lazy `PrismaClient` singleton using `@prisma/adapter-pg` + clean disconnect helper. |
-| `prisma.config.ts` | Prisma 7 central config (schema path, migrations path, `DATABASE_URL`). |
-| `prisma/schema.prisma` | Database generator and datasource definition (domain models coming in Step 3). |
+| `prisma.config.ts` | Prisma 7 central config (schema path, migrations path, seed command, `DATABASE_URL`). |
+| `prisma/schema.prisma` | Fitzy V1 database models (`User`, `Profile`, `Goal`, `Food`, `FoodLog`, `Exercise`, `Workout`, `WorkoutSet`, `DailyStats`, `Recommendation`). |
+| `prisma/seed.ts` | Idempotent seed entry point invoking `prisma/seed/foods.ts` and `prisma/seed/exercises.ts`. |
 | `src/utils/AppError.ts` | Typed error class for expected HTTP errors (400, 401, 404, etc.). |
 | `src/middleware/validate.ts` | Validates `body`, `query`, and `params` with Zod before controllers run. |
 | `src/middleware/errorHandler.ts` | Converts unmatched routes (404), `AppError`, invalid JSON, and unexpected errors into a consistent JSON response. |
@@ -85,12 +86,22 @@ Run these from inside `backend/`:
 npm install
 npm run db:generate       # Generates Prisma Client into src/generated/prisma (gitignored)
 npm run prisma:validate   # Validates prisma/schema.prisma
+npm run db:seed           # Seeds starter foods & exercises (idempotent)
 npm run dev               # Runs with hot-reload via tsx watch on http://localhost:4000
 npm run typecheck         # Type-checks without emitting files
 npm run build             # Compiles TypeScript to dist/
 npm start                 # Runs compiled dist/server.js
 ```
 
-## Next Step (Step 3)
+## Starter Seed Data
 
-Design and migrate the Fitzy V1 database schema (`User`, `Profile`, `Goal`, `Food`, `MessMenuItem`, `FoodLog`, `Workout`, `WorkoutSet`, `DailyStats`, `Recommendation`, `XpEvent`) and seed the Indian/hostel/budget food catalog.
+Run `npm run db:seed` (invokes `prisma db seed` → `tsx prisma/seed.ts` configured in `prisma.config.ts`):
+
+- **Foods (`prisma/seed/foods.ts`):** 52 Indian student / hostel foods across `protein`, `dairy`, `legumes`, `staple`, `meal`, `fruit`, and `snack` categories with approximate macros and student-level `₹` cost estimates. Tagged with `source: FITZY` and `provider: "FITZY_STARTER_DATA"`.
+- **Exercises (`prisma/seed/exercises.ts`):** 27 foundational exercises across push, pull, legs, core, and cardio.
+- **Idempotency:** Repeated runs upsert foods by `(provider, providerFoodId)` and exercises by unique `name`, so counts stay unchanged and unrelated user data is never touched.
+- **Note:** Starter nutrition and `₹` values are approximate reference estimates for V1 development, not lab-verified values. Provider-backed nutrition data will be integrated in a later step.
+
+## Next Step (Step 5)
+
+Start implementing the first V1 REST API vertical slice (routes → controllers → services) using the seeded PostgreSQL database.
