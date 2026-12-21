@@ -92,3 +92,31 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
     token,
   };
 }
+
+/**
+ * Fetches safe public fields for the currently authenticated user.
+ */
+export async function getCurrentUser(userId: string): Promise<{ id: string; email: string }> {
+  const prisma = requirePrisma();
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: publicUserSelect,
+    });
+
+    if (!user) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Authenticated user no longer exists');
+    }
+
+    return user;
+  } catch (err) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2023') {
+      throw new AppError(401, 'INVALID_TOKEN', 'Invalid authentication token');
+    }
+    throw err;
+  }
+}
