@@ -36,3 +36,9 @@ export const listFoodsQuerySchema = z.object({
 });
 
 export type ListFoodsQuery = z.infer<typeof listFoodsQuerySchema>;
+
+export const foodIdParamsSchema = z.object({
+  id: z.uuid('Food id must be a valid UUID'),
+});
+
+export type FoodIdParams = z.infer<typeof foodIdParamsSchema>;

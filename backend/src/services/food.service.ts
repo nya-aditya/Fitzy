@@ -1,5 +1,6 @@
 import { requirePrisma } from '../config/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { AppError } from '../utils/AppError.js';
 import type { ListFoodsQuery } from '../validators/food.validator.js';
 
 const foodSelect = {
@@ -49,4 +50,22 @@ export async function listFoods(filters: ListFoodsQuery) {
     select: foodSelect,
     orderBy: { name: 'asc' },
   });
+}
+
+/**
+ * Fetches a single food by UUID or throws a 404 AppError.
+ */
+export async function getFoodById(id: string) {
+  const prisma = requirePrisma();
+
+  const food = await prisma.food.findUnique({
+    where: { id },
+    select: foodSelect,
+  });
+
+  if (!food) {
+    throw new AppError(404, 'FOOD_NOT_FOUND', `Food ${id} not found`);
+  }
+
+  return food;
 }
