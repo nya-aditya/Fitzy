@@ -2,8 +2,8 @@ import { requirePrisma } from '../config/prisma.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { AppError } from '../utils/AppError.js';
 import { signAccessToken } from '../utils/jwt.js';
-import { hashPassword } from '../utils/password.js';
-import type { RegisterInput } from '../validators/auth.validator.js';
+import { hashPassword, verifyPassword } from '../utils/password.js';
+import type { LoginInput, RegisterInput } from '../validators/auth.validator.js';
 
 const publicUserSelect = {
   id: true,
@@ -56,4 +56,39 @@ export async function registerUser(input: RegisterInput): Promise<AuthResponse> 
     }
     throw err;
   }
+}
+
+/**
+ * Authenticates a user by normalized email and password.
+ * Always returns the same generic error for unknown emails or wrong passwords.
+ */
+export async function loginUser(input: LoginInput): Promise<AuthResponse> {
+  const prisma = requirePrisma();
+
+  const user = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: {
+      id: true,
+      email: true,
+      passwordHash: true,
+    },
+  });
+
+  if (!user) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  }
+
+  const isPasswordValid = await verifyPassword(input.password, user.passwordHash);
+  if (!isPasswordValid) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  }
+
+  const token = signAccessToken(user.id);
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+    },
+    token,
+  };
 }
