@@ -44,6 +44,13 @@ enum FoodSource {
   EXTERNAL
 }
 
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
 model User {
   id        String   @id @default(uuid()) @db.Uuid
   email     String   @unique
@@ -51,8 +58,9 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  profile Profile?
-  goals   Goal[]
+  profile  Profile?
+  goals    Goal[]
+  foodLogs FoodLog[]
 
   @@map("users")
 }
@@ -117,8 +125,38 @@ model Food {
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
 
+  foodLogs FoodLog[]
+
   @@unique([provider, providerFoodId])
   @@index([name])
   @@index([category])
   @@map("foods")
+}
+
+model FoodLog {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @map("user_id") @db.Uuid
+  foodId              String?  @map("food_id") @db.Uuid
+  mealType            MealType @map("meal_type")
+  quantity            Float
+  consumedAt          DateTime @default(now()) @map("consumed_at")
+  loggedDate          DateTime @map("logged_date") @db.Date
+  foodNameSnapshot    String   @map("food_name_snapshot")
+  servingUnitSnapshot String   @map("serving_unit_snapshot")
+  caloriesSnapshot    Float    @map("calories_snapshot")
+  proteinGSnapshot    Float    @map("protein_g_snapshot")
+  carbsGSnapshot      Float    @map("carbs_g_snapshot")
+  fatGSnapshot        Float    @map("fat_g_snapshot")
+  fiberGSnapshot      Float?   @map("fiber_g_snapshot")
+  costInrSnapshot     Float?   @map("cost_inr_snapshot")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  food Food? @relation(fields: [foodId], references: [id], onDelete: SetNull)
+
+  @@index([userId, consumedAt])
+  @@index([userId, loggedDate, mealType])
+  @@index([foodId])
+  @@map("food_logs")
 }
