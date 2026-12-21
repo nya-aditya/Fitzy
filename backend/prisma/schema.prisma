@@ -73,10 +73,11 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  profile  Profile?
-  goals    Goal[]
-  foodLogs FoodLog[]
-  workouts Workout[]
+  profile    Profile?
+  goals      Goal[]
+  foodLogs   FoodLog[]
+  workouts   Workout[]
+  dailyStats DailyStats[]
 
   @@map("users")
 }
@@ -233,4 +234,23 @@ model WorkoutSet {
   @@unique([workoutId, exerciseId, setNumber])
   @@index([exerciseId])
   @@map("workout_sets")
+}
+
+model DailyStats {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  date             DateTime @db.Date
+  caloriesConsumed Float    @default(0) @map("calories_consumed")
+  proteinConsumedG Float    @default(0) @map("protein_consumed_g")
+  carbsConsumedG   Float    @default(0) @map("carbs_consumed_g")
+  fatConsumedG     Float    @default(0) @map("fat_consumed_g")
+  waterConsumedMl  Int      @default(0) @map("water_consumed_ml")
+  workoutCompleted Boolean  @default(false) @map("workout_completed")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("daily_stats")
 }
