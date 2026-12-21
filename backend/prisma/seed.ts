@@ -1,4 +1,5 @@
 import { disconnectPrisma, getPrisma } from '../src/config/prisma.js';
+import { seedExercises } from './seed/exercises.js';
 import { seedFoods } from './seed/foods.js';
 
 /**
@@ -19,6 +20,9 @@ async function main(): Promise<void> {
 
   const foodCount = await seedFoods(prisma);
   console.log(`Seeded ${foodCount} starter foods.`);
+
+  const exerciseCount = await seedExercises(prisma);
+  console.log(`Seeded ${exerciseCount} starter exercises.`);
 
   console.log('Seed completed cleanly.');
 }
