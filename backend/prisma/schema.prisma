@@ -38,6 +38,12 @@ enum GoalType {
   GENERAL_FITNESS
 }
 
+enum FoodSource {
+  FITZY
+  USER
+  EXTERNAL
+}
+
 model User {
   id        String   @id @default(uuid()) @db.Uuid
   email     String   @unique
@@ -90,4 +96,29 @@ model Goal {
 
   @@index([userId, isActive])
   @@map("goals")
+}
+
+model Food {
+  id               String     @id @default(uuid()) @db.Uuid
+  name             String
+  category         String?
+  servingSize      Float      @map("serving_size")
+  servingUnit      String     @map("serving_unit")
+  calories         Float
+  proteinG         Float      @map("protein_g")
+  carbsG           Float      @map("carbs_g")
+  fatG             Float      @map("fat_g")
+  fiberG           Float?     @map("fiber_g")
+  estimatedCostInr Float?     @map("estimated_cost_inr")
+  dietType         DietType?  @map("diet_type")
+  source           FoodSource @default(FITZY)
+  provider         String?
+  providerFoodId   String?    @map("provider_food_id")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  @@unique([provider, providerFoodId])
+  @@index([name])
+  @@index([category])
+  @@map("foods")
 }
