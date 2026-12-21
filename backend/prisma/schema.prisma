@@ -31,6 +31,13 @@ enum DietType {
   VEGAN
 }
 
+enum GoalType {
+  MUSCLE_GAIN
+  FAT_LOSS
+  MAINTENANCE
+  GENERAL_FITNESS
+}
+
 model User {
   id        String   @id @default(uuid()) @db.Uuid
   email     String   @unique
@@ -39,6 +46,7 @@ model User {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   profile Profile?
+  goals   Goal[]
 
   @@map("users")
 }
@@ -61,4 +69,25 @@ model Profile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("profiles")
+}
+
+model Goal {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  goalType       GoalType  @map("goal_type")
+  targetWeightKg Float?    @map("target_weight_kg")
+  targetCalories Int       @map("target_calories")
+  targetProteinG Float     @map("target_protein_g")
+  targetCarbsG   Float     @map("target_carbs_g")
+  targetFatG     Float     @map("target_fat_g")
+  isActive       Boolean   @default(true) @map("is_active")
+  startedAt      DateTime  @default(now()) @map("started_at")
+  endedAt        DateTime? @map("ended_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive])
+  @@map("goals")
 }
