@@ -17,6 +17,8 @@ const envSchema = z.object({
       { message: 'DATABASE_URL must start with postgresql:// or postgres://' },
     )
     .optional(),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  JWT_EXPIRES_IN: z.string().trim().min(1).default('7d'),
 });
 
 const parsed = envSchema.safeParse(process.env);
