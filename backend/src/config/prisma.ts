@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
+import { AppError } from '../utils/AppError.js';
 import { env } from './env.js';
 
 const globalForPrisma = globalThis as unknown as {
@@ -21,6 +22,17 @@ export function getPrisma(): PrismaClient | null {
   }
 
   return globalForPrisma.prisma;
+}
+
+/**
+ * Returns the shared PrismaClient or throws a 503 AppError when DB is not configured.
+ */
+export function requirePrisma(): PrismaClient {
+  const prisma = getPrisma();
+  if (!prisma) {
+    throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database is not configured');
+  }
+  return prisma;
 }
 
 /**
