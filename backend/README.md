@@ -1,7 +1,6 @@
 # Fitzy Backend (V1)
 
-REST API for Fitzy built with **Express 5 + TypeScript + Zod**.
-PostgreSQL and Prisma are intentionally deferred to Step 2.
+REST API for Fitzy built with **Express 5 + TypeScript 6 + Zod 4 + Prisma 7 + PostgreSQL**.
 
 ## Folder Structure & Request Flow
 
@@ -16,39 +15,59 @@ src/controllers/  → Thin HTTP layer (reads req, calls service, returns res)
    ↓
 src/services/     → Business logic (no Express req/res imports here)
    ↓
-(Step 2) Prisma → PostgreSQL
+src/config/prisma.ts → Shared PrismaClient singleton via @prisma/adapter-pg
+   ↓
+PostgreSQL
 ```
 
 | File / Folder | Responsibility |
 | --- | --- |
 | `src/config/env.ts` | Loads and validates `.env` once at startup using Zod. |
+| `src/config/prisma.ts` | Lazy `PrismaClient` singleton using `@prisma/adapter-pg` + clean disconnect helper. |
+| `prisma.config.ts` | Prisma 7 central config (schema path, migrations path, `DATABASE_URL`). |
+| `prisma/schema.prisma` | Database generator and datasource definition (domain models coming in Step 3). |
 | `src/utils/AppError.ts` | Typed error class for expected HTTP errors (400, 401, 404, etc.). |
 | `src/middleware/validate.ts` | Validates `body`, `query`, and `params` with Zod before controllers run. |
 | `src/middleware/errorHandler.ts` | Converts unmatched routes (404), `AppError`, invalid JSON, and unexpected errors into a consistent JSON response. |
-| `src/services/health.service.ts` | Example service returning API health status without knowing about HTTP. |
-| `src/controllers/health.controller.ts` | Thin handler connecting HTTP to `health.service`. |
+| `src/services/health.service.ts` | Checks API health and runs `SELECT 1` against PostgreSQL when configured. |
+| `src/controllers/health.controller.ts` | Thin handler returning `200` (ok) or `503` (degraded). |
 | `src/routes/health.routes.ts` | Defines `GET /`. Mounted at both `/health` and `/v1/health`. |
 | `src/routes/index.ts` | Central `/v1` router where future feature routes mount. |
 | `src/app.ts` | Builds the Express app without calling `listen()` (clean for tests). |
-| `src/server.ts` | Starts the HTTP server and handles graceful shutdown. |
+| `src/server.ts` | Starts the HTTP server and closes both HTTP and Prisma pools on shutdown. |
+
+## Local PostgreSQL Setup
+
+Currently using local **Homebrew PostgreSQL 18** (`postgresql@18`) on `localhost:5432` (Docker can be added later once Docker Desktop / OrbStack / Colima is installed).
+
+```bash
+# Ensure PostgreSQL is running
+brew services start postgresql@18
+
+# Create the database (one-time)
+createdb fitzy
+
+# Copy env template and set your Mac username (or user:password for Docker/cloud)
+cp .env.example .env
+```
 
 ## Response Format
 
-Success responses wrap payloads in `data`:
+Health check (`GET /v1/health`):
 ```json
 {
   "data": {
     "status": "ok",
     "service": "fitzy-backend",
     "environment": "development",
-    "database": "not_configured",
-    "uptimeSeconds": 12,
-    "timestamp": "2026-12-22T00:00:00.000Z"
+    "database": "connected",
+    "uptimeSeconds": 1,
+    "timestamp": "2026-12-21T19:28:20.484Z"
   }
 }
 ```
 
-Error responses wrap details in `error`:
+Errors wrap details in `error`:
 ```json
 {
   "error": {
@@ -63,24 +82,15 @@ Error responses wrap details in `error`:
 Run these from inside `backend/`:
 
 ```bash
-cp .env.example .env   # Optional; defaults work without a .env file
 npm install
-npm run dev            # Runs with hot-reload via tsx watch on http://localhost:4000
-npm run typecheck      # Type-checks without emitting files
-npm run build          # Compiles TypeScript to dist/
-npm start              # Runs compiled dist/server.js
+npm run db:generate       # Generates Prisma Client into src/generated/prisma (gitignored)
+npm run prisma:validate   # Validates prisma/schema.prisma
+npm run dev               # Runs with hot-reload via tsx watch on http://localhost:4000
+npm run typecheck         # Type-checks without emitting files
+npm run build             # Compiles TypeScript to dist/
+npm start                 # Runs compiled dist/server.js
 ```
 
-## Quick Smoke Test
+## Next Step (Step 3)
 
-While `npm run dev` is running:
-
-```bash
-curl http://localhost:4000/v1/health
-```
-
-## Next Steps (Step 2)
-
-1. Choose and configure PostgreSQL (local install, Docker, Neon, or Supabase).
-2. Add Prisma (`schema.prisma`, first migration, and Indian/hostel food `seed.ts`).
-3. Build vertical slices: Auth + Onboarding → Foods + FoodLogs + Budget → Mess Mode → Workouts → Rule-based Recommendations ("What should I do now?" + "Why?") → XP & Streaks.
+Design and migrate the Fitzy V1 database schema (`User`, `Profile`, `Goal`, `Food`, `MessMenuItem`, `FoodLog`, `Workout`, `WorkoutSet`, `DailyStats`, `Recommendation`, `XpEvent`) and seed the Indian/hostel/budget food catalog.
