@@ -187,6 +187,8 @@ model Exercise {
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
+  workoutSets WorkoutSet[]
+
   @@index([category])
   @@index([muscleGroup])
   @@map("exercises")
@@ -205,9 +207,30 @@ model Workout {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets WorkoutSet[]
 
   @@index([userId, startedAt])
   @@index([userId, status])
   @@map("workouts")
+}
+
+model WorkoutSet {
+  id              String   @id @default(uuid()) @db.Uuid
+  workoutId       String   @map("workout_id") @db.Uuid
+  exerciseId      String   @map("exercise_id") @db.Uuid
+  setNumber       Int      @map("set_number")
+  reps            Int?
+  weightKg        Decimal? @map("weight_kg") @db.Decimal(6, 2)
+  durationSeconds Int?     @map("duration_seconds")
+  isCompleted     Boolean  @default(true) @map("is_completed")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  workout  Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@unique([workoutId, exerciseId, setNumber])
+  @@index([exerciseId])
+  @@map("workout_sets")
 }
