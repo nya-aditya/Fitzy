@@ -1,0 +1,11 @@
+// Fitzy V1 database schema (Step 2: connection setup only).
+// Domain models (User, Profile, Goal, Food, etc.) will be added in the next step.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
