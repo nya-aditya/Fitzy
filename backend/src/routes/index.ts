@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import authRouter from './auth.routes.js';
 import exerciseRouter from './exercise.routes.js';
 import foodRouter from './food.routes.js';
 import healthRouter from './health.routes.js';
@@ -6,7 +7,6 @@ import healthRouter from './health.routes.js';
 /**
  * Central router for /v1 endpoints.
  * Future V1 routes will mount here as we build each vertical slice:
- *   - /auth
  *   - /profile
  *   - /goals
  *   - /food-logs
@@ -17,6 +17,7 @@ import healthRouter from './health.routes.js';
 const v1Router = Router();
 
 v1Router.use('/health', healthRouter);
+v1Router.use('/auth', authRouter);
 v1Router.use('/foods', foodRouter);
 v1Router.use('/exercises', exerciseRouter);
 
