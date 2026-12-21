@@ -1,6 +1,9 @@
 import type { Request, Response } from 'express';
-import { listExercises } from '../services/exercise.service.js';
-import type { ListExercisesQuery } from '../validators/exercise.validator.js';
+import { getExerciseById, listExercises } from '../services/exercise.service.js';
+import type {
+  ExerciseIdParams,
+  ListExercisesQuery,
+} from '../validators/exercise.validator.js';
 
 export async function handleListExercises(_req: Request, res: Response): Promise<void> {
   const query = (res.locals.validated?.query ?? {}) as ListExercisesQuery;
@@ -12,4 +15,14 @@ export async function handleListExercises(_req: Request, res: Response): Promise
       count: exercises.length,
     },
   });
+}
+
+export async function handleGetExerciseById(
+  _req: Request,
+  res: Response,
+): Promise<void> {
+  const params = res.locals.validated.params as ExerciseIdParams;
+  const exercise = await getExerciseById(params.id);
+
+  res.status(200).json({ data: exercise });
 }

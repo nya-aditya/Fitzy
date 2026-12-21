@@ -15,3 +15,9 @@ export const listExercisesQuerySchema = z.object({
 });
 
 export type ListExercisesQuery = z.infer<typeof listExercisesQuerySchema>;
+
+export const exerciseIdParamsSchema = z.object({
+  id: z.uuid('Exercise id must be a valid UUID'),
+});
+
+export type ExerciseIdParams = z.infer<typeof exerciseIdParamsSchema>;
