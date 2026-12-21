@@ -66,6 +66,30 @@ enum WorkoutStatus {
   CANCELLED
 }
 
+enum RecommendationType {
+  INCREASE_PROTEIN
+  POST_WORKOUT_MEAL
+  BUDGET_FOOD
+  MESS_CHOICE
+  DRINK_WATER
+  COMPLETE_WORKOUT
+  STAY_WITHIN_CALORIES
+  RECOVER
+}
+
+enum RecommendationPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RecommendationStatus {
+  ACTIVE
+  ACTED
+  DISMISSED
+  EXPIRED
+}
+
 model User {
   id        String   @id @default(uuid()) @db.Uuid
   email     String   @unique
@@ -73,11 +97,12 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  profile    Profile?
-  goals      Goal[]
-  foodLogs   FoodLog[]
-  workouts   Workout[]
-  dailyStats DailyStats[]
+  profile         Profile?
+  goals           Goal[]
+  foodLogs        FoodLog[]
+  workouts        Workout[]
+  dailyStats      DailyStats[]
+  recommendations Recommendation[]
 
   @@map("users")
 }
@@ -253,4 +278,25 @@ model DailyStats {
 
   @@unique([userId, date])
   @@map("daily_stats")
+}
+
+model Recommendation {
+  id         String                 @id @default(uuid()) @db.Uuid
+  userId     String                 @map("user_id") @db.Uuid
+  type       RecommendationType
+  title      String
+  actionText String                 @map("action_text")
+  reason     String
+  priority   RecommendationPriority @default(MEDIUM)
+  status     RecommendationStatus   @default(ACTIVE)
+  expiresAt  DateTime?              @map("expires_at")
+  actedAt    DateTime?              @map("acted_at")
+  createdAt  DateTime               @default(now()) @map("created_at")
+  updatedAt  DateTime               @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, priority])
+  @@index([userId, createdAt])
+  @@map("recommendations")
 }
