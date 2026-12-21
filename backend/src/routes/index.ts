@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import exerciseRouter from './exercise.routes.js';
 import foodRouter from './food.routes.js';
 import healthRouter from './health.routes.js';
 
@@ -17,5 +18,6 @@ const v1Router = Router();
 
 v1Router.use('/health', healthRouter);
 v1Router.use('/foods', foodRouter);
+v1Router.use('/exercises', exerciseRouter);
 
 export default v1Router;
