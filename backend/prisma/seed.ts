@@ -1,4 +1,5 @@
 import { disconnectPrisma, getPrisma } from '../src/config/prisma.js';
+import { seedFoods } from './seed/foods.js';
 
 /**
  * Fitzy V1 database seed entry point (Prisma 7 compatible).
@@ -15,7 +16,10 @@ async function main(): Promise<void> {
   }
 
   console.log('Starting Fitzy V1 database seed...');
-  // Domain seeders will run here (Step 4B: foods, Step 4C: exercises).
+
+  const foodCount = await seedFoods(prisma);
+  console.log(`Seeded ${foodCount} starter foods.`);
+
   console.log('Seed completed cleanly.');
 }
 
