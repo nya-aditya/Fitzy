@@ -1,25 +1,46 @@
 import { env } from '../config/env.js';
+import { getPrisma } from '../config/prisma.js';
+
+export type DatabaseStatus = 'connected' | 'disconnected' | 'not_configured';
 
 export interface HealthStatus {
-  status: 'ok';
+  status: 'ok' | 'degraded';
   service: 'fitzy-backend';
   environment: string;
-  database: 'not_configured' | 'configured';
+  database: DatabaseStatus;
   uptimeSeconds: number;
   timestamp: string;
 }
 
 /**
  * Service layer holds business logic and knows nothing about Express req/res.
- * Once PostgreSQL + Prisma are added in Step 2, this service can also ping the DB.
+ * Pings PostgreSQL via Prisma when DATABASE_URL is configured.
  */
-export function getHealthStatus(): HealthStatus {
+export async function getHealthStatus(): Promise<HealthStatus> {
+  const database = await checkDatabaseStatus();
+  const status = database === 'disconnected' ? 'degraded' : 'ok';
+
   return {
-    status: 'ok',
+    status,
     service: 'fitzy-backend',
     environment: env.NODE_ENV,
-    database: env.DATABASE_URL ? 'configured' : 'not_configured',
+    database,
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
   };
+}
+
+async function checkDatabaseStatus(): Promise<DatabaseStatus> {
+  const prisma = getPrisma();
+  if (!prisma) {
+    return 'not_configured';
+  }
+
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return 'connected';
+  } catch (err) {
+    console.error('Database health check failed:', err);
+    return 'disconnected';
+  }
 }
