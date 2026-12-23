@@ -4,6 +4,7 @@ import { AppError } from '../utils/AppError.js';
 import {
   DEFAULT_TIMEZONE,
   formatDateInTimeZone,
+  getUtcRangeForLocalDate,
   parseDateOnly,
 } from '../utils/date.js';
 import type { CreateWorkoutInput } from '../validators/workout.validator.js';
@@ -99,4 +100,29 @@ export async function createWorkout(
     }
     throw err;
   }
+}
+
+/**
+ * Lists workouts owned by the authenticated user whose startedAt falls on
+ * the requested calendar date in their profile timezone, newest first.
+ */
+export async function listWorkoutsByDate(
+  userId: string,
+  dateStr: string,
+): Promise<WorkoutSummaryResponse[]> {
+  const prisma = requirePrisma();
+  const timeZone = await getUserTimeZone(userId);
+  const { start, end } = getUtcRangeForLocalDate(dateStr, timeZone);
+
+  return prisma.workout.findMany({
+    where: {
+      userId,
+      startedAt: {
+        gte: start,
+        lt: end,
+      },
+    },
+    select: workoutSummarySelect,
+    orderBy: [{ startedAt: 'desc' }, { createdAt: 'desc' }],
+  });
 }
