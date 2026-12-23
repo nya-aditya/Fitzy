@@ -1,7 +1,15 @@
 import type { Request, Response } from 'express';
-import { createFoodLog, listFoodLogsByDate } from '../services/foodLog.service.js';
+import {
+  createFoodLog,
+  deleteFoodLog,
+  listFoodLogsByDate,
+} from '../services/foodLog.service.js';
 import { AppError } from '../utils/AppError.js';
-import type { CreateFoodLogInput, DateQuery } from '../validators/foodLog.validator.js';
+import type {
+  CreateFoodLogInput,
+  DateQuery,
+  FoodLogIdParams,
+} from '../validators/foodLog.validator.js';
 
 export async function handleCreateFoodLog(req: Request, res: Response): Promise<void> {
   if (!req.userId) {
@@ -27,4 +35,14 @@ export async function handleListFoodLogs(req: Request, res: Response): Promise<v
       count: logs.length,
     },
   });
+}
+
+export async function handleDeleteFoodLog(req: Request, res: Response): Promise<void> {
+  if (!req.userId) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const params = res.locals.validated.params as FoodLogIdParams;
+  const deleted = await deleteFoodLog(req.userId, params.id);
+  res.status(200).json({ data: deleted });
 }

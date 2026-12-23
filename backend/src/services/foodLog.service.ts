@@ -9,7 +9,7 @@ import {
   roundTo2,
 } from '../utils/date.js';
 import type { CreateFoodLogInput } from '../validators/foodLog.validator.js';
-import { addFoodLogToDailyStats } from './dailyStats.service.js';
+import { addFoodLogToDailyStats, removeFoodLogFromDailyStats } from './dailyStats.service.js';
 
 const foodLogSelect = {
   id: true,
@@ -165,4 +165,48 @@ export async function listFoodLogsByDate(
   });
 
   return logs.map(serializeFoodLog);
+}
+
+/**
+ * Atomically deletes a FoodLog owned by the authenticated user and decrements
+ * DailyStats for that date. Uses deleteMany count check so concurrent duplicate
+ * deletes cannot decrement DailyStats twice.
+ */
+export async function deleteFoodLog(userId: string, id: string): Promise<{ id: string }> {
+  const prisma = requirePrisma();
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.foodLog.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        loggedDate: true,
+        caloriesSnapshot: true,
+        proteinGSnapshot: true,
+        carbsGSnapshot: true,
+        fatGSnapshot: true,
+      },
+    });
+
+    if (!existing) {
+      throw new AppError(404, 'FOOD_LOG_NOT_FOUND', `FoodLog ${id} not found`);
+    }
+
+    const deleted = await tx.foodLog.deleteMany({
+      where: { id, userId },
+    });
+
+    if (deleted.count === 0) {
+      throw new AppError(404, 'FOOD_LOG_NOT_FOUND', `FoodLog ${id} not found`);
+    }
+
+    await removeFoodLogFromDailyStats(tx, userId, existing.loggedDate, {
+      calories: existing.caloriesSnapshot,
+      proteinG: existing.proteinGSnapshot,
+      carbsG: existing.carbsGSnapshot,
+      fatG: existing.fatGSnapshot,
+    });
+
+    return { id: existing.id };
+  });
 }
