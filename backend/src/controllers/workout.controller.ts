@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import {
   addWorkoutSet,
   createWorkout,
+  deleteWorkout,
   getWorkoutById,
   listWorkoutsByDate,
 } from '../services/workout.service.js';
@@ -58,4 +59,14 @@ export async function handleAddWorkoutSet(req: Request, res: Response): Promise<
   const body = res.locals.validated.body as CreateWorkoutSetInput;
   const workoutSet = await addWorkoutSet(req.userId, params.id, body);
   res.status(201).json({ data: workoutSet });
+}
+
+export async function handleDeleteWorkout(req: Request, res: Response): Promise<void> {
+  if (!req.userId) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const params = res.locals.validated.params as WorkoutIdParams;
+  const deleted = await deleteWorkout(req.userId, params.id);
+  res.status(200).json({ data: deleted });
 }

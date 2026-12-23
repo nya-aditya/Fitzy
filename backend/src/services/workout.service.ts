@@ -277,3 +277,62 @@ export async function addWorkoutSet(
     throw err;
   }
 }
+
+/**
+ * Deletes a workout owned by the authenticated user. Child WorkoutSet rows are
+ * removed automatically by the database ON DELETE CASCADE foreign key.
+ * If the deleted workout was COMPLETED, recomputes DailyStats.workoutCompleted
+ * for that user's local calendar date.
+ */
+export async function deleteWorkout(userId: string, id: string): Promise<{ id: string }> {
+  const prisma = requirePrisma();
+  const timeZone = await getUserTimeZone(userId);
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.workout.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        status: true,
+        startedAt: true,
+      },
+    });
+
+    if (!existing) {
+      throw new AppError(404, 'WORKOUT_NOT_FOUND', `Workout ${id} not found`);
+    }
+
+    const deleted = await tx.workout.deleteMany({
+      where: { id, userId },
+    });
+
+    if (deleted.count === 0) {
+      throw new AppError(404, 'WORKOUT_NOT_FOUND', `Workout ${id} not found`);
+    }
+
+    if (existing.status === WorkoutStatus.COMPLETED) {
+      const localDateStr = formatDateInTimeZone(existing.startedAt, timeZone);
+      const { start, end } = getUtcRangeForLocalDate(localDateStr, timeZone);
+      const remainingCompleted = await tx.workout.count({
+        where: {
+          userId,
+          status: WorkoutStatus.COMPLETED,
+          startedAt: {
+            gte: start,
+            lt: end,
+          },
+        },
+      });
+
+      if (remainingCompleted === 0) {
+        const date = parseDateOnly(localDateStr);
+        await tx.dailyStats.updateMany({
+          where: { userId, date },
+          data: { workoutCompleted: false },
+        });
+      }
+    }
+
+    return { id: existing.id };
+  });
+}

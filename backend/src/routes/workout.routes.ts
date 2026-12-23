@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   handleAddWorkoutSet,
   handleCreateWorkout,
+  handleDeleteWorkout,
   handleGetWorkoutById,
   handleListWorkouts,
 } from '../controllers/workout.controller.js';
@@ -26,5 +27,6 @@ workoutRouter.post(
   validate({ params: workoutIdParamsSchema, body: createWorkoutSetSchema }),
   handleAddWorkoutSet,
 );
+workoutRouter.delete('/:id', validate({ params: workoutIdParamsSchema }), handleDeleteWorkout);
 
 export default workoutRouter;
