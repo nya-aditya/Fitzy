@@ -111,6 +111,16 @@ All endpoints below require `Authorization: Bearer <token>` (`requireAuth`) and 
 - **`DELETE /v1/food-logs/:id`** — Atomically deletes the user's log (`deleteMany` count check prevents double-decrement) and decrements `DailyStats` clamped at `0`. Returns `404` if missing or owned by another user.
 - **`GET /v1/daily-stats?date=YYYY-MM-DD`** — Returns daily `totals` (calories, protein, carbs, fat, water, workout flag, plus `costConsumedInr` aggregated from `FoodLog` snapshots since `DailyStats` has no cost column in V1), `activeGoal` (or `null`), `dailyFoodBudgetInr` (or `null`), and derived `remaining` values.
 
-## Next Step (Step 9)
+## Workout Tracking Workflow
 
-Implement protected Workout & WorkoutSet logging endpoints (`POST /v1/workouts`, `POST /v1/workouts/:id/sets`, `PATCH /v1/workouts/:id/complete`, `GET /v1/workouts`) and update `DailyStats.workoutCompleted` atomically on completion.
+All endpoints below require `Authorization: Bearer <token>` (`requireAuth`) and scope data strictly to `req.userId`.
+
+- **`POST /v1/workouts`** — Validates `{ name, workoutType?, startedAt?, completedAt?, durationMinutes?, status?, notes? }` (rejects unknown fields including `userId`). When created with `status: "COMPLETED"`, atomically sets `DailyStats.workoutCompleted = true` for that calendar date in `Profile.timezone` (default `Asia/Kolkata`).
+- **`GET /v1/workouts?date=YYYY-MM-DD`** — Lists only the authenticated user's workouts whose `startedAt` falls within that local calendar date (`getUtcRangeForLocalDate`), ordered newest first.
+- **`GET /v1/workouts/:id`** — Returns workout details with `sets` ordered by `setNumber ASC` and nested `exercise` metadata (`weightKg` serialized as a number or `null`). Returns `404` if missing or owned by another user.
+- **`POST /v1/workouts/:id/sets`** — Verifies owned workout (`404 WORKOUT_NOT_FOUND`) and catalog exercise (`404 EXERCISE_NOT_FOUND`), supports strength (`reps` + `weightKg`), bodyweight (`weightKg: 0` or omitted), and timed/cardio (`durationSeconds`), and maps duplicate `(workoutId, exerciseId, setNumber)` to `409 DUPLICATE_WORKOUT_SET`.
+- **`DELETE /v1/workouts/:id`** — Deletes the owned workout inside a transaction; PostgreSQL `ON DELETE CASCADE` removes child `workout_sets` with zero orphans. If the deleted workout was `COMPLETED`, recomputes `DailyStats.workoutCompleted` for that local date.
+
+## Next Step (Step 10)
+
+Implement the rule-based **"What Should I Do Now?"** `Recommendation` engine (`GET /v1/recommendations/now`, `POST /v1/recommendations/:id/action`) powered by `Profile`, active `Goal`, `DailyStats`, recent `Workout`, `Food` cost/diet catalog, and clear **"Why?"** explanations.
