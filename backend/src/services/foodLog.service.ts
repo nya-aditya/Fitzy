@@ -146,3 +146,23 @@ export async function createFoodLog(
     throw err;
   }
 }
+
+/**
+ * Lists all food logs for the authenticated user on the requested calendar date,
+ * ordered most-recent first.
+ */
+export async function listFoodLogsByDate(
+  userId: string,
+  dateStr: string,
+): Promise<FoodLogResponse[]> {
+  const prisma = requirePrisma();
+  const loggedDate = parseDateOnly(dateStr);
+
+  const logs = await prisma.foodLog.findMany({
+    where: { userId, loggedDate },
+    select: foodLogSelect,
+    orderBy: [{ consumedAt: 'desc' }, { createdAt: 'desc' }],
+  });
+
+  return logs.map(serializeFoodLog);
+}
