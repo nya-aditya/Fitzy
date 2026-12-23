@@ -121,6 +121,19 @@ All endpoints below require `Authorization: Bearer <token>` (`requireAuth`) and 
 - **`POST /v1/workouts/:id/sets`** — Verifies owned workout (`404 WORKOUT_NOT_FOUND`) and catalog exercise (`404 EXERCISE_NOT_FOUND`), supports strength (`reps` + `weightKg`), bodyweight (`weightKg: 0` or omitted), and timed/cardio (`durationSeconds`), and maps duplicate `(workoutId, exerciseId, setNumber)` to `409 DUPLICATE_WORKOUT_SET`.
 - **`DELETE /v1/workouts/:id`** — Deletes the owned workout inside a transaction; PostgreSQL `ON DELETE CASCADE` removes child `workout_sets` with zero orphans. If the deleted workout was `COMPLETED`, recomputes `DailyStats.workoutCompleted` for that local date.
 
-## Next Step (Step 10)
+## Recommendation Engine ("What Should I Do Now?")
 
-Implement the rule-based **"What Should I Do Now?"** `Recommendation` engine (`GET /v1/recommendations/now`, `POST /v1/recommendations/:id/action`) powered by `Profile`, active `Goal`, `DailyStats`, recent `Workout`, `Food` cost/diet catalog, and clear **"Why?"** explanations.
+- **`GET /v1/recommendations/now`** (`requireAuth`, no query/body params) — Loads the authenticated user's current-day state (`Profile`, active `Goal`, `DailyStats`, `FoodLog` cost aggregate, and today's `Workout`s using `Profile.timezone`, default `Asia/Kolkata`) via `recommendationState.service.ts`, then runs the pure deterministic rule pipeline in `recommendation.rules.ts` (zero LLMs, zero randomness).
+- **Rule priority:**
+  1. `SETUP_PROFILE` (`SETUP`, `HIGH`) — profile missing or height/weight unset.
+  2. `SETUP_GOAL` (`SETUP`, `HIGH`) — no active goal.
+  3. `WORKOUT_NOT_COMPLETED` (`WORKOUT` / `COMPLETE_WORKOUT`, `HIGH`) — no `COMPLETED` workout today.
+  4. `PROTEIN_DEFICIT` (`EAT` / `INCREASE_PROTEIN`, `HIGH` or `MEDIUM` lean option when already at/over calories) — `>= 15g` protein remaining.
+  5. `CALORIES_BELOW_TARGET` (`EAT` / `STAY_WITHIN_CALORIES`, `MEDIUM`) — `>= 300 kcal` remaining.
+  6. `BUDGET_OVER` / `BUDGET_LOW` (`BUDGET` / `BUDGET_FOOD`, `LOW`) — over budget or `<= 30%` remaining when `dailyFoodBudgetInr` is set.
+  7. `ON_TRACK` (`INFO` / `RECOVER`, `LOW`) — positive fallback.
+- **Note:** Recommendations are computed on read using the existing Prisma `RecommendationPriority` and `RecommendationType` enums; no database migration was required.
+
+## Next Step (Step 11)
+
+Connect the Expo mobile app to the V1 backend API (auth session, onboarding profile/goal, Home recommendation + macro summary, Food logging, and Train workout logging).
