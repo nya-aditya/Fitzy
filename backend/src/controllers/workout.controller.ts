@@ -1,8 +1,12 @@
 import type { Request, Response } from 'express';
-import { createWorkout, listWorkoutsByDate } from '../services/workout.service.js';
+import {
+  createWorkout,
+  getWorkoutById,
+  listWorkoutsByDate,
+} from '../services/workout.service.js';
 import { AppError } from '../utils/AppError.js';
 import type { DateQuery } from '../validators/foodLog.validator.js';
-import type { CreateWorkoutInput } from '../validators/workout.validator.js';
+import type { CreateWorkoutInput, WorkoutIdParams } from '../validators/workout.validator.js';
 
 export async function handleCreateWorkout(req: Request, res: Response): Promise<void> {
   if (!req.userId) {
@@ -28,4 +32,14 @@ export async function handleListWorkouts(req: Request, res: Response): Promise<v
       count: workouts.length,
     },
   });
+}
+
+export async function handleGetWorkoutById(req: Request, res: Response): Promise<void> {
+  if (!req.userId) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const params = res.locals.validated.params as WorkoutIdParams;
+  const workout = await getWorkoutById(req.userId, params.id);
+  res.status(200).json({ data: workout });
 }

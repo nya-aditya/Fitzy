@@ -26,6 +26,55 @@ export type WorkoutSummaryResponse = Prisma.WorkoutGetPayload<{
   select: typeof workoutSummarySelect;
 }>;
 
+export const workoutSetSelect = {
+  id: true,
+  workoutId: true,
+  exerciseId: true,
+  setNumber: true,
+  reps: true,
+  weightKg: true,
+  durationSeconds: true,
+  isCompleted: true,
+  createdAt: true,
+  updatedAt: true,
+  exercise: {
+    select: {
+      id: true,
+      name: true,
+      category: true,
+      muscleGroup: true,
+      equipment: true,
+    },
+  },
+} satisfies Prisma.WorkoutSetSelect;
+
+type SelectedWorkoutSet = Prisma.WorkoutSetGetPayload<{ select: typeof workoutSetSelect }>;
+
+export interface WorkoutSetResponse {
+  id: string;
+  workoutId: string;
+  exerciseId: string;
+  setNumber: number;
+  reps: number | null;
+  weightKg: number | null;
+  durationSeconds: number | null;
+  isCompleted: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  exercise: SelectedWorkoutSet['exercise'];
+}
+
+export interface WorkoutDetailResponse extends WorkoutSummaryResponse {
+  sets: WorkoutSetResponse[];
+}
+
+function serializeWorkoutSet(set: SelectedWorkoutSet): WorkoutSetResponse {
+  return {
+    ...set,
+    weightKg: set.weightKg !== null ? Number(set.weightKg) : null,
+  };
+}
+
 /**
  * Resolves the user's configured IANA timezone or falls back to Asia/Kolkata.
  */
@@ -125,4 +174,35 @@ export async function listWorkoutsByDate(
     select: workoutSummarySelect,
     orderBy: [{ startedAt: 'desc' }, { createdAt: 'desc' }],
   });
+}
+
+/**
+ * Fetches a single workout owned by the authenticated user along with its sets
+ * (ordered by setNumber ASC) and related exercise info.
+ */
+export async function getWorkoutById(
+  userId: string,
+  id: string,
+): Promise<WorkoutDetailResponse> {
+  const prisma = requirePrisma();
+
+  const workout = await prisma.workout.findFirst({
+    where: { id, userId },
+    select: {
+      ...workoutSummarySelect,
+      sets: {
+        select: workoutSetSelect,
+        orderBy: [{ setNumber: 'asc' }, { createdAt: 'asc' }],
+      },
+    },
+  });
+
+  if (!workout) {
+    throw new AppError(404, 'WORKOUT_NOT_FOUND', `Workout ${id} not found`);
+  }
+
+  return {
+    ...workout,
+    sets: workout.sets.map(serializeWorkoutSet),
+  };
 }
