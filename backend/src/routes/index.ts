@@ -7,12 +7,12 @@ import foodLogRouter from './foodLog.routes.js';
 import goalRouter from './goal.routes.js';
 import healthRouter from './health.routes.js';
 import profileRouter from './profile.routes.js';
+import recommendationRouter from './recommendation.routes.js';
 import workoutRouter from './workout.routes.js';
 
 /**
  * Central router for /v1 endpoints.
  * Future V1 routes will mount here as we build each vertical slice:
- *   - /recommendations
  *   - /progress
  */
 const v1Router = Router();
@@ -26,5 +26,6 @@ v1Router.use('/food-logs', foodLogRouter);
 v1Router.use('/daily-stats', dailyStatsRouter);
 v1Router.use('/exercises', exerciseRouter);
 v1Router.use('/workouts', workoutRouter);
+v1Router.use('/recommendations', recommendationRouter);
 
 export default v1Router;
