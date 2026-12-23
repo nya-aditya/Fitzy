@@ -102,6 +102,15 @@ Run `npm run db:seed` (invokes `prisma db seed` → `tsx prisma/seed.ts` configu
 - **Idempotency:** Repeated runs upsert foods by `(provider, providerFoodId)` and exercises by unique `name`, so counts stay unchanged and unrelated user data is never touched.
 - **Note:** Starter nutrition and `₹` values are approximate reference estimates for V1 development, not lab-verified values. Provider-backed nutrition data will be integrated in a later step.
 
-## Next Step (Step 5)
+## Food Logging & Daily Stats Workflow
 
-Start implementing the first V1 REST API vertical slice (routes → controllers → services) using the seeded PostgreSQL database.
+All endpoints below require `Authorization: Bearer <token>` (`requireAuth`) and scope data strictly to `req.userId`.
+
+- **`POST /v1/food-logs`** — Validates `{ foodId, mealType, quantity, consumedAt? }` (rejects unknown fields including `userId`), looks up `Food` (`404` if missing), derives `loggedDate` in `Profile.timezone` (default `Asia/Kolkata`), snapshots nutrition and `₹` cost, and inserts `FoodLog` + updates `DailyStats` atomically inside one `prisma.$transaction`.
+- **`GET /v1/food-logs?date=YYYY-MM-DD`** — Lists only the authenticated user's logs for that calendar date, ordered most-recent first (`{ data, meta: { count } }`).
+- **`DELETE /v1/food-logs/:id`** — Atomically deletes the user's log (`deleteMany` count check prevents double-decrement) and decrements `DailyStats` clamped at `0`. Returns `404` if missing or owned by another user.
+- **`GET /v1/daily-stats?date=YYYY-MM-DD`** — Returns daily `totals` (calories, protein, carbs, fat, water, workout flag, plus `costConsumedInr` aggregated from `FoodLog` snapshots since `DailyStats` has no cost column in V1), `activeGoal` (or `null`), `dailyFoodBudgetInr` (or `null`), and derived `remaining` values.
+
+## Next Step (Step 9)
+
+Implement protected Workout & WorkoutSet logging endpoints (`POST /v1/workouts`, `POST /v1/workouts/:id/sets`, `PATCH /v1/workouts/:id/complete`, `GET /v1/workouts`) and update `DailyStats.workoutCompleted` atomically on completion.
