@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authRouter from './auth.routes.js';
+import dailyStatsRouter from './dailyStats.routes.js';
 import exerciseRouter from './exercise.routes.js';
 import foodRouter from './food.routes.js';
 import foodLogRouter from './foodLog.routes.js';
@@ -22,6 +23,7 @@ v1Router.use('/profile', profileRouter);
 v1Router.use('/goals', goalRouter);
 v1Router.use('/foods', foodRouter);
 v1Router.use('/food-logs', foodLogRouter);
+v1Router.use('/daily-stats', dailyStatsRouter);
 v1Router.use('/exercises', exerciseRouter);
 
 export default v1Router;
