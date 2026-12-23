@@ -1,12 +1,17 @@
 import type { Request, Response } from 'express';
 import {
+  addWorkoutSet,
   createWorkout,
   getWorkoutById,
   listWorkoutsByDate,
 } from '../services/workout.service.js';
 import { AppError } from '../utils/AppError.js';
 import type { DateQuery } from '../validators/foodLog.validator.js';
-import type { CreateWorkoutInput, WorkoutIdParams } from '../validators/workout.validator.js';
+import type {
+  CreateWorkoutInput,
+  CreateWorkoutSetInput,
+  WorkoutIdParams,
+} from '../validators/workout.validator.js';
 
 export async function handleCreateWorkout(req: Request, res: Response): Promise<void> {
   if (!req.userId) {
@@ -42,4 +47,15 @@ export async function handleGetWorkoutById(req: Request, res: Response): Promise
   const params = res.locals.validated.params as WorkoutIdParams;
   const workout = await getWorkoutById(req.userId, params.id);
   res.status(200).json({ data: workout });
+}
+
+export async function handleAddWorkoutSet(req: Request, res: Response): Promise<void> {
+  if (!req.userId) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const params = res.locals.validated.params as WorkoutIdParams;
+  const body = res.locals.validated.body as CreateWorkoutSetInput;
+  const workoutSet = await addWorkoutSet(req.userId, params.id, body);
+  res.status(201).json({ data: workoutSet });
 }

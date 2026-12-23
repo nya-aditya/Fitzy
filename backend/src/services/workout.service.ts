@@ -7,7 +7,10 @@ import {
   getUtcRangeForLocalDate,
   parseDateOnly,
 } from '../utils/date.js';
-import type { CreateWorkoutInput } from '../validators/workout.validator.js';
+import type {
+  CreateWorkoutInput,
+  CreateWorkoutSetInput,
+} from '../validators/workout.validator.js';
 
 export const workoutSummarySelect = {
   id: true,
@@ -205,4 +208,72 @@ export async function getWorkoutById(
     ...workout,
     sets: workout.sets.map(serializeWorkoutSet),
   };
+}
+
+/**
+ * Adds a set to a workout owned by the authenticated user after verifying
+ * that both the owned workout and the referenced catalog exercise exist.
+ */
+export async function addWorkoutSet(
+  userId: string,
+  workoutId: string,
+  input: CreateWorkoutSetInput,
+): Promise<WorkoutSetResponse> {
+  const prisma = requirePrisma();
+
+  const [workout, exercise] = await Promise.all([
+    prisma.workout.findFirst({
+      where: { id: workoutId, userId },
+      select: { id: true },
+    }),
+    prisma.exercise.findUnique({
+      where: { id: input.exerciseId },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!workout) {
+    throw new AppError(404, 'WORKOUT_NOT_FOUND', `Workout ${workoutId} not found`);
+  }
+
+  if (!exercise) {
+    throw new AppError(404, 'EXERCISE_NOT_FOUND', `Exercise ${input.exerciseId} not found`);
+  }
+
+  const createData: Prisma.WorkoutSetUncheckedCreateInput = {
+    workoutId: workout.id,
+    exerciseId: exercise.id,
+    setNumber: input.setNumber,
+  };
+
+  if (input.reps !== undefined) {
+    createData.reps = input.reps;
+  }
+  if (input.weightKg !== undefined) {
+    createData.weightKg = input.weightKg;
+  }
+  if (input.durationSeconds !== undefined) {
+    createData.durationSeconds = input.durationSeconds;
+  }
+  if (input.isCompleted !== undefined) {
+    createData.isCompleted = input.isCompleted;
+  }
+
+  try {
+    const created = await prisma.workoutSet.create({
+      data: createData,
+      select: workoutSetSelect,
+    });
+
+    return serializeWorkoutSet(created);
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new AppError(
+        409,
+        'DUPLICATE_WORKOUT_SET',
+        `Set ${input.setNumber} for this exercise already exists in this workout`,
+      );
+    }
+    throw err;
+  }
 }
