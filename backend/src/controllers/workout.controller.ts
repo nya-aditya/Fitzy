@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import {
   addWorkoutSet,
+  completeWorkout,
   createWorkout,
   deleteWorkout,
   getWorkoutById,
@@ -9,6 +10,7 @@ import {
 import { AppError } from '../utils/AppError.js';
 import type { DateQuery } from '../validators/foodLog.validator.js';
 import type {
+  CompleteWorkoutInput,
   CreateWorkoutInput,
   CreateWorkoutSetInput,
   WorkoutIdParams,
@@ -69,4 +71,15 @@ export async function handleDeleteWorkout(req: Request, res: Response): Promise<
   const params = res.locals.validated.params as WorkoutIdParams;
   const deleted = await deleteWorkout(req.userId, params.id);
   res.status(200).json({ data: deleted });
+}
+
+export async function handleCompleteWorkout(req: Request, res: Response): Promise<void> {
+  if (!req.userId) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const params = res.locals.validated.params as WorkoutIdParams;
+  const body = res.locals.validated.body as CompleteWorkoutInput;
+  const workout = await completeWorkout(req.userId, params.id, body);
+  res.status(200).json({ data: workout });
 }

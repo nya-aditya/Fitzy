@@ -8,6 +8,7 @@ import {
   parseDateOnly,
 } from '../utils/date.js';
 import type {
+  CompleteWorkoutInput,
   CreateWorkoutInput,
   CreateWorkoutSetInput,
 } from '../validators/workout.validator.js';
@@ -334,5 +335,85 @@ export async function deleteWorkout(userId: string, id: string): Promise<{ id: s
     }
 
     return { id: existing.id };
+  });
+}
+
+/**
+ * Completes an IN_PROGRESS workout owned by the authenticated user and atomically
+ * marks DailyStats.workoutCompleted = true for that workout's local calendar date.
+ * Rejects workouts owned by another user (404) or not currently IN_PROGRESS (409).
+ */
+export async function completeWorkout(
+  userId: string,
+  id: string,
+  input: CompleteWorkoutInput = {},
+): Promise<WorkoutSummaryResponse> {
+  const prisma = requirePrisma();
+  const timeZone = await getUserTimeZone(userId);
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.workout.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        status: true,
+        startedAt: true,
+      },
+    });
+
+    if (!existing) {
+      throw new AppError(404, 'WORKOUT_NOT_FOUND', `Workout ${id} not found`);
+    }
+
+    if (existing.status !== WorkoutStatus.IN_PROGRESS) {
+      throw new AppError(
+        409,
+        'WORKOUT_NOT_IN_PROGRESS',
+        `Workout ${id} cannot be completed from status ${existing.status}`,
+      );
+    }
+
+    const completedAt = input.completedAt ?? new Date();
+    if (completedAt < existing.startedAt) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'completedAt must be on or after startedAt');
+    }
+
+    const updateData: Prisma.WorkoutUpdateManyMutationInput = {
+      status: WorkoutStatus.COMPLETED,
+      completedAt,
+    };
+
+    if (input.durationMinutes !== undefined) {
+      updateData.durationMinutes = input.durationMinutes;
+    }
+    if (input.notes !== undefined) {
+      updateData.notes = input.notes;
+    }
+
+    // Re-check status inside UPDATE to prevent concurrent double-completion races.
+    const updated = await tx.workout.updateMany({
+      where: { id, userId, status: WorkoutStatus.IN_PROGRESS },
+      data: updateData,
+    });
+
+    if (updated.count === 0) {
+      throw new AppError(
+        409,
+        'WORKOUT_NOT_IN_PROGRESS',
+        `Workout ${id} cannot be completed because it is no longer IN_PROGRESS`,
+      );
+    }
+
+    const date = parseDateOnly(formatDateInTimeZone(existing.startedAt, timeZone));
+    await tx.dailyStats.upsert({
+      where: { userId_date: { userId, date } },
+      create: { userId, date, workoutCompleted: true },
+      update: { workoutCompleted: true },
+    });
+
+    return tx.workout.findUniqueOrThrow({
+      where: { id },
+      select: workoutSummarySelect,
+    });
   });
 }

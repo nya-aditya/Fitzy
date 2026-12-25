@@ -85,3 +85,24 @@ export const createWorkoutSetSchema = z
 export type CreateWorkoutInput = z.infer<typeof createWorkoutSchema>;
 export type WorkoutIdParams = z.infer<typeof workoutIdParamsSchema>;
 export type CreateWorkoutSetInput = z.infer<typeof createWorkoutSetSchema>;
+
+/**
+ * Strict schema for completing an IN_PROGRESS workout.
+ * Accepts optional body (empty request body or `{}` is allowed).
+ */
+export const completeWorkoutSchema = z
+  .object({
+    durationMinutes: z
+      .number()
+      .int('durationMinutes must be an integer')
+      .min(0, 'durationMinutes cannot be negative')
+      .max(1440)
+      .nullable()
+      .optional(),
+    notes: z.string().trim().max(1000).nullable().optional(),
+    completedAt: isoDateTimeSchema.optional(),
+  })
+  .strict()
+  .optional();
+
+export type CompleteWorkoutInput = z.infer<typeof completeWorkoutSchema>;
