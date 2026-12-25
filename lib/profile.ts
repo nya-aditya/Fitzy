@@ -20,6 +20,7 @@ export interface Profile {
 }
 
 export interface UpsertProfilePayload {
+  name?: string;
   dateOfBirth?: string | null;
   gender?: Gender | null;
   heightCm?: number | null;

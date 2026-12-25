@@ -30,6 +30,7 @@ export interface AuthContextValue {
   signUp: (payload: RegisterPayload) => Promise<void>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -103,6 +104,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('unauthenticated');
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    const currentUser = await getCurrentUser();
+    setUser(currentUser);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -112,8 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       refreshSession: restoreSession,
+      refreshUser,
     }),
-    [status, user, sessionError, signIn, signUp, signOut, restoreSession],
+    [status, user, sessionError, signIn, signUp, signOut, restoreSession, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

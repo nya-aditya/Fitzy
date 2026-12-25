@@ -82,15 +82,15 @@ function parseDateParts(dayStr: string, monthStr: string, yearStr: string): stri
 }
 
 export default function OnboardingScreen() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, refreshUser } = useAuth();
   const { profile, activeGoal, markOnboardingComplete } = useOnboarding();
 
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Screen 2: Basic info (name is collected for personalization; PUT /v1/profile does not store name)
-  const [name, setName] = useState(user?.email.split('@')[0] ?? '');
+  // Screen 2: Basic info (persisted to User.name via PUT /v1/profile)
+  const [name, setName] = useState(user?.name ?? '');
   const initialDob = profile?.dateOfBirth ? profile.dateOfBirth.split('-') : ['', '', ''];
   const [dobYear, setDobYear] = useState(initialDob[0] ?? '');
   const [dobMonth, setDobMonth] = useState(initialDob[1] ?? '');
@@ -204,7 +204,9 @@ export default function OnboardingScreen() {
       const dailyFoodBudgetInr =
         budgetInput.trim().length > 0 ? Number(budgetInput) : null;
 
+      const trimmedName = name.trim();
       const savedProfile = await saveProfile({
+        ...(trimmedName.length > 0 ? { name: trimmedName } : {}),
         dateOfBirth: dob === 'INVALID' ? null : dob,
         gender,
         heightCm,
@@ -215,6 +217,10 @@ export default function OnboardingScreen() {
         dailyFoodBudgetInr,
         timezone,
       });
+
+      if (trimmedName.length > 0) {
+        await refreshUser();
+      }
 
       // Avoid creating duplicate active goals when only the profile was incomplete.
       let finalGoal = activeGoal;

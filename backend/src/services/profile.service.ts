@@ -108,17 +108,30 @@ export async function upsertProfile(
   }
 
   try {
-    const profile = await prisma.profile.upsert({
-      where: { userId },
-      create: createData,
-      update: updateData,
-      select: profileSelect,
+    const profile = await prisma.$transaction(async (tx) => {
+      if (input.name !== undefined) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { name: input.name },
+          select: { id: true },
+        });
+      }
+
+      return tx.profile.upsert({
+        where: { userId },
+        create: createData,
+        update: updateData,
+        select: profileSelect,
+      });
     });
 
     return serializeProfile(profile);
   } catch (err) {
-    // Foreign key failure means the token's user record no longer exists.
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+    // Missing user record during user.update (P2025) or FK failure on profile.upsert (P2003).
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      (err.code === 'P2003' || err.code === 'P2025')
+    ) {
       throw new AppError(401, 'UNAUTHORIZED', 'Authenticated user no longer exists');
     }
     throw err;

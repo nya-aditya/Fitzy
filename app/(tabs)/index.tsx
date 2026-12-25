@@ -56,7 +56,7 @@ interface HomeData {
 
 export default function HomeScreen() {
   const { user } = useAuth();
-  const displayName = user?.email.split('@')[0] ?? 'Athlete';
+  const displayName = user?.name?.trim() || 'Athlete';
 
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);

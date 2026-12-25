@@ -8,12 +8,14 @@ import type { LoginInput, RegisterInput } from '../validators/auth.validator.js'
 const publicUserSelect = {
   id: true,
   email: true,
+  name: true,
 } satisfies Prisma.UserSelect;
 
 export interface AuthResponse {
   user: {
     id: string;
     email: string;
+    name: string;
   };
   token: string;
 }
@@ -70,6 +72,7 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
     select: {
       id: true,
       email: true,
+      name: true,
       passwordHash: true,
     },
   });
@@ -88,6 +91,7 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
     user: {
       id: user.id,
       email: user.email,
+      name: user.name,
     },
     token,
   };
@@ -96,7 +100,9 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
 /**
  * Fetches safe public fields for the currently authenticated user.
  */
-export async function getCurrentUser(userId: string): Promise<{ id: string; email: string }> {
+export async function getCurrentUser(
+  userId: string,
+): Promise<{ id: string; email: string; name: string }> {
   const prisma = requirePrisma();
 
   try {

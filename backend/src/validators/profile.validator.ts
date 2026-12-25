@@ -33,6 +33,7 @@ function isValidDateOfBirth(value: string): boolean {
  */
 export const upsertProfileSchema = z
   .object({
+    name: z.string().trim().min(1, 'Name must not be empty').max(100).optional(),
     dateOfBirth: z
       .string()
       .refine(isValidDateOfBirth, {
