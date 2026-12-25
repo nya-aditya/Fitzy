@@ -1,0 +1,14 @@
+import { Stack } from 'expo-router';
+
+export default function OnboardingLayout() {
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: '#08090C' },
+      }}
+    >
+      <Stack.Screen name="index" />
+    </Stack>
+  );
+}
