@@ -29,7 +29,7 @@ export default function IndexScreen() {
         <Text style={styles.supportingTagline}>Track. Train. Eat. Improve.</Text>
 
         {/* Enter App Navigation CTA */}
-        <Link href="/(tabs)" asChild>
+        <Link href="/(auth)/login" asChild>
           <Pressable style={styles.enterButton}>
             <Text style={styles.enterButtonText}>ENTER FITZY</Text>
           </Pressable>
